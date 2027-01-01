@@ -24,6 +24,7 @@ MSVSCPP_FILES = \
 	vsbsdl_test_tools_info_handle/vsbsdl_test_tools_info_handle.vcproj \
 	vsbsdl_test_tools_output/vsbsdl_test_tools_output.vcproj \
 	vsbsdl_test_tools_signal/vsbsdl_test_tools_signal.vcproj \
+	vsbsdl_test_tools_vsbsdlinfo/vsbsdl_test_tools_vsbsdlinfo.vcproj \
 	vsbsdl_test_volume/vsbsdl_test_volume.vcproj \
 	vsbsdlinfo/vsbsdlinfo.vcproj \
 	libvsbsdl.sln

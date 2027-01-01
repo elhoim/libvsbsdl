@@ -932,6 +932,149 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvsbsdl_check_volume_signature_file_io_handle function with a failing file IO handle
+ * Returns 1 if successful or 0 if not
+ */
+int vsbsdl_test_check_volume_signature_failing_file_io_handle(
+     void )
+{
+	uint8_t data[ 1024 ];
+
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	void *memset_result              = NULL;
+	int failures                     = 0;
+	int result                       = 0;
+
+	/* Initialize test
+	 * The signature is located at offset 0 and 132 of the BSD disklabel at offset 512
+	 */
+	memset_result = memory_set(
+	                 data,
+	                 0,
+	                 sizeof( data ) );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	data[ 512 ] = 0x57;
+	data[ 513 ] = 0x45;
+	data[ 514 ] = 0x56;
+	data[ 515 ] = 0x82;
+
+	data[ 644 ] = 0x57;
+	data[ 645 ] = 0x45;
+	data[ 646 ] = 0x56;
+	data[ 647 ] = 0x82;
+
+	result = vsbsdl_test_failing_file_io_handle_initialize(
+	          &file_io_handle,
+	          data,
+	          sizeof( data ),
+	          &failures,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvsbsdl_check_volume_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libvsbsdl_check_volume_signature_file_io_handle with is open failing
+	 */
+	failures = VSBSDL_TEST_FAILURE_IS_OPEN;
+
+	result = libvsbsdl_check_volume_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	failures = 0;
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test libvsbsdl_check_volume_signature_file_io_handle with close failing
+	 */
+	failures = VSBSDL_TEST_FAILURE_CLOSE;
+
+	result = libvsbsdl_check_volume_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	failures = 0;
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -991,6 +1134,10 @@ int main(
 	VSBSDL_TEST_RUN(
 	 "libvsbsdl_set_codepage",
 	 vsbsdl_test_set_codepage );
+
+	VSBSDL_TEST_RUN(
+	 "libvsbsdl_check_volume_signature_failing_file_io_handle",
+	 vsbsdl_test_check_volume_signature_failing_file_io_handle );
 
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
 

@@ -32,6 +32,22 @@
 extern "C" {
 #endif
 
+/* The functions of a failing file IO handle that can be made to fail
+ */
+enum VSBSDL_TEST_FAILURES
+{
+	VSBSDL_TEST_FAILURE_CLOSE	= 0x01,
+	VSBSDL_TEST_FAILURE_FREE	= 0x02,
+	VSBSDL_TEST_FAILURE_IS_OPEN	= 0x04
+};
+
+int vsbsdl_test_failing_file_io_handle_initialize(
+     libbfio_handle_t **file_io_handle,
+     const uint8_t *data,
+     size_t data_size,
+     const int *failures,
+     libcerror_error_t **error );
+
 int vsbsdl_test_get_narrow_source(
      const system_character_t *source,
      char *narrow_string,

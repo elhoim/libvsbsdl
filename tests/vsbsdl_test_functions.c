@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
@@ -30,10 +31,12 @@
 #include <stdlib.h>
 #endif
 
+#include "vsbsdl_test_functions.h"
 #include "vsbsdl_test_libbfio.h"
 #include "vsbsdl_test_libcerror.h"
 #include "vsbsdl_test_libclocale.h"
 #include "vsbsdl_test_libuna.h"
+#include "vsbsdl_test_unused.h"
 
 /* Retrieves source as a narrow string
  * Returns 1 if successful or -1 on error
@@ -508,6 +511,277 @@ on_error:
 		 NULL );
 	}
 	return( -1 );
+}
+
+/* The IO handle of a failing file IO handle
+ */
+typedef struct vsbsdl_test_failing_io_handle vsbsdl_test_failing_io_handle_t;
+
+struct vsbsdl_test_failing_io_handle
+{
+	/* The data
+	 */
+	const uint8_t *data;
+
+	/* The data size
+	 */
+	size_t data_size;
+
+	/* The current offset
+	 */
+	off64_t offset;
+
+	/* Value to indicate if the IO handle is open
+	 */
+	int is_open;
+
+	/* The failures, which are controlled by the caller
+	 */
+	const int *failures;
+};
+
+/* Frees the IO handle of a failing file IO handle
+ * Returns 1 if successful or -1 on error
+ */
+static int vsbsdl_test_failing_io_handle_free(
+            intptr_t **io_handle,
+            libcerror_error_t **error )
+{
+	static char *function = "vsbsdl_test_failing_io_handle_free";
+	int failures          = 0;
+
+	failures = *( ( (vsbsdl_test_failing_io_handle_t *) *io_handle )->failures );
+
+	memory_free(
+	 *io_handle );
+
+	*io_handle = NULL;
+
+	if( ( failures & VSBSDL_TEST_FAILURE_FREE ) != 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+		 "%s: unable to free IO handle.",
+		 function );
+
+		return( -1 );
+	}
+	return( 1 );
+}
+
+/* Opens a failing file IO handle
+ * Returns 1 if successful
+ */
+static int vsbsdl_test_failing_io_handle_open(
+            intptr_t *io_handle,
+            int access_flags VSBSDL_TEST_ATTRIBUTE_UNUSED,
+            libcerror_error_t **error VSBSDL_TEST_ATTRIBUTE_UNUSED )
+{
+	VSBSDL_TEST_UNREFERENCED_PARAMETER( access_flags )
+	VSBSDL_TEST_UNREFERENCED_PARAMETER( error )
+
+	( (vsbsdl_test_failing_io_handle_t *) io_handle )->is_open = 1;
+
+	return( 1 );
+}
+
+/* Closes a failing file IO handle
+ * Returns 0 if successful or -1 on error
+ */
+static int vsbsdl_test_failing_io_handle_close(
+            intptr_t *io_handle,
+            libcerror_error_t **error )
+{
+	static char *function = "vsbsdl_test_failing_io_handle_close";
+
+	if( ( *( ( (vsbsdl_test_failing_io_handle_t *) io_handle )->failures ) & VSBSDL_TEST_FAILURE_CLOSE ) != 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_CLOSE_FAILED,
+		 "%s: unable to close IO handle.",
+		 function );
+
+		return( -1 );
+	}
+	( (vsbsdl_test_failing_io_handle_t *) io_handle )->is_open = 0;
+
+	return( 0 );
+}
+
+/* Reads from a failing file IO handle
+ * Returns the number of bytes read
+ */
+static ssize_t vsbsdl_test_failing_io_handle_read(
+                intptr_t *io_handle,
+                uint8_t *buffer,
+                size_t size,
+                libcerror_error_t **error )
+{
+	vsbsdl_test_failing_io_handle_t *test_io_handle = NULL;
+	static char *function                           = "vsbsdl_test_failing_io_handle_read";
+
+	test_io_handle = (vsbsdl_test_failing_io_handle_t *) io_handle;
+
+	if( (size64_t) test_io_handle->offset >= (size64_t) test_io_handle->data_size )
+	{
+		return( 0 );
+	}
+	if( size > ( test_io_handle->data_size - (size_t) test_io_handle->offset ) )
+	{
+		size = test_io_handle->data_size - (size_t) test_io_handle->offset;
+	}
+	if( memory_copy(
+	     buffer,
+	     &( test_io_handle->data[ (size_t) test_io_handle->offset ] ),
+	     size ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
+		 "%s: unable to copy data.",
+		 function );
+
+		return( -1 );
+	}
+	test_io_handle->offset += (off64_t) size;
+
+	return( (ssize_t) size );
+}
+
+/* Seeks an offset in a failing file IO handle
+ * Returns the offset
+ */
+static off64_t vsbsdl_test_failing_io_handle_seek_offset(
+                intptr_t *io_handle,
+                off64_t offset,
+                int whence,
+                libcerror_error_t **error VSBSDL_TEST_ATTRIBUTE_UNUSED )
+{
+	vsbsdl_test_failing_io_handle_t *test_io_handle = NULL;
+
+	VSBSDL_TEST_UNREFERENCED_PARAMETER( error )
+
+	test_io_handle = (vsbsdl_test_failing_io_handle_t *) io_handle;
+
+	if( whence == SEEK_CUR )
+	{
+		offset += test_io_handle->offset;
+	}
+	else if( whence == SEEK_END )
+	{
+		offset += (off64_t) test_io_handle->data_size;
+	}
+	test_io_handle->offset = offset;
+
+	return( offset );
+}
+
+/* Determines if a failing file IO handle is open
+ * Returns 1 if open, 0 if not or -1 on error
+ */
+static int vsbsdl_test_failing_io_handle_is_open(
+            intptr_t *io_handle,
+            libcerror_error_t **error )
+{
+	static char *function = "vsbsdl_test_failing_io_handle_is_open";
+
+	if( ( *( ( (vsbsdl_test_failing_io_handle_t *) io_handle )->failures ) & VSBSDL_TEST_FAILURE_IS_OPEN ) != 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_GENERIC,
+		 "%s: unable to determine if IO handle is open.",
+		 function );
+
+		return( -1 );
+	}
+	return( ( (vsbsdl_test_failing_io_handle_t *) io_handle )->is_open );
+}
+
+/* Retrieves the size of a failing file IO handle
+ * Returns 1 if successful
+ */
+static int vsbsdl_test_failing_io_handle_get_size(
+            intptr_t *io_handle,
+            size64_t *size,
+            libcerror_error_t **error VSBSDL_TEST_ATTRIBUTE_UNUSED )
+{
+	VSBSDL_TEST_UNREFERENCED_PARAMETER( error )
+
+	*size = (size64_t) ( (vsbsdl_test_failing_io_handle_t *) io_handle )->data_size;
+
+	return( 1 );
+}
+
+/* Creates a file IO handle for test data of which functions can be made to fail
+ * The failures value is read on every call and must remain valid
+ * Returns 1 if successful or -1 on error
+ */
+int vsbsdl_test_failing_file_io_handle_initialize(
+     libbfio_handle_t **file_io_handle,
+     const uint8_t *data,
+     size_t data_size,
+     const int *failures,
+     libcerror_error_t **error )
+{
+	vsbsdl_test_failing_io_handle_t *io_handle = NULL;
+	static char *function                      = "vsbsdl_test_failing_file_io_handle_initialize";
+
+	io_handle = memory_allocate_structure(
+	             vsbsdl_test_failing_io_handle_t );
+
+	if( io_handle == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
+		 "%s: unable to create IO handle.",
+		 function );
+
+		return( -1 );
+	}
+	io_handle->data      = data;
+	io_handle->data_size = data_size;
+	io_handle->offset    = 0;
+	io_handle->is_open   = 0;
+	io_handle->failures  = failures;
+
+	if( libbfio_handle_initialize(
+	     file_io_handle,
+	     (intptr_t *) io_handle,
+	     &vsbsdl_test_failing_io_handle_free,
+	     NULL,
+	     &vsbsdl_test_failing_io_handle_open,
+	     &vsbsdl_test_failing_io_handle_close,
+	     &vsbsdl_test_failing_io_handle_read,
+	     NULL,
+	     &vsbsdl_test_failing_io_handle_seek_offset,
+	     NULL,
+	     &vsbsdl_test_failing_io_handle_is_open,
+	     &vsbsdl_test_failing_io_handle_get_size,
+	     LIBBFIO_FLAG_IO_HANDLE_MANAGED,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 "%s: unable to create file IO handle.",
+		 function );
+
+		memory_free(
+		 io_handle );
+
+		return( -1 );
+	}
+	return( 1 );
 }
 
 /* Closes a file IO handle for test data

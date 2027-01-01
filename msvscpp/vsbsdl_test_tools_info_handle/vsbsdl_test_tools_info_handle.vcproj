@@ -176,7 +176,15 @@
 			UniqueIdentifier="{4FC737F1-C7A5-4376-A066-2A32D752A2FF}"
 			>
 			<File
+				RelativePath="..\..\tests\vsbsdl_test_functions.c"
+				>
+			</File>
+			<File
 				RelativePath="..\..\tests\vsbsdl_test_memory.c"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\vsbsdl_test_rwlock.c"
 				>
 			</File>
 			<File
@@ -194,7 +202,31 @@
 			UniqueIdentifier="{93995380-89BD-4b04-88EB-625FBE52EBFB}"
 			>
 			<File
+				RelativePath="..\..\tests\vsbsdl_test_extern.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\vsbsdl_test_functions.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\vsbsdl_test_libbfio.h"
+				>
+			</File>
+			<File
 				RelativePath="..\..\tests\vsbsdl_test_libcerror.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\vsbsdl_test_libclocale.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\vsbsdl_test_libuna.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\vsbsdl_test_libvsbsdl.h"
 				>
 			</File>
 			<File
@@ -203,6 +235,10 @@
 			</File>
 			<File
 				RelativePath="..\..\tests\vsbsdl_test_memory.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\vsbsdl_test_rwlock.h"
 				>
 			</File>
 			<File

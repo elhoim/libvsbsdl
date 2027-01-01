@@ -44,6 +44,7 @@
 #include "vsbsdl_test_macros.h"
 #include "vsbsdl_test_memory.h"
 #include "vsbsdl_test_rwlock.h"
+#include "vsbsdl_test_unused.h"
 
 #include "../libvsbsdl/libvsbsdl_io_handle.h"
 #include "../libvsbsdl/libvsbsdl_partition.h"
@@ -802,6 +803,371 @@ on_error:
 	}
 #endif /* defined( HAVE_VSBSDL_TEST_RWLOCK_HOOK ) */
 
+	return( 0 );
+}
+
+/* Function to free a data handle or value that always fails
+ * Returns -1
+ */
+static int vsbsdl_test_partition_failing_free(
+            intptr_t **value,
+            libcerror_error_t **error )
+{
+	static char *function = "vsbsdl_test_partition_failing_free";
+
+	*value = NULL;
+
+	libcerror_error_set(
+	 error,
+	 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+	 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+	 "%s: unable to free value.",
+	 function );
+
+	return( -1 );
+}
+
+/* Function to read element data that sets a NULL element value
+ * Returns 1 if successful or -1 on error
+ */
+static int vsbsdl_test_partition_read_element_data_without_value(
+            intptr_t *data_handle VSBSDL_TEST_ATTRIBUTE_UNUSED,
+            intptr_t *file_io_handle,
+            libfdata_vector_t *vector,
+            libfdata_cache_t *cache,
+            int element_index,
+            int element_data_file_index VSBSDL_TEST_ATTRIBUTE_UNUSED,
+            off64_t element_data_offset VSBSDL_TEST_ATTRIBUTE_UNUSED,
+            size64_t element_data_size VSBSDL_TEST_ATTRIBUTE_UNUSED,
+            uint32_t element_data_flags VSBSDL_TEST_ATTRIBUTE_UNUSED,
+            uint8_t read_flags VSBSDL_TEST_ATTRIBUTE_UNUSED,
+            libcerror_error_t **error )
+{
+	VSBSDL_TEST_UNREFERENCED_PARAMETER( data_handle )
+	VSBSDL_TEST_UNREFERENCED_PARAMETER( element_data_file_index )
+	VSBSDL_TEST_UNREFERENCED_PARAMETER( element_data_offset )
+	VSBSDL_TEST_UNREFERENCED_PARAMETER( element_data_size )
+	VSBSDL_TEST_UNREFERENCED_PARAMETER( element_data_flags )
+	VSBSDL_TEST_UNREFERENCED_PARAMETER( read_flags )
+
+	return( libfdata_vector_set_element_value_by_index(
+	         vector,
+	         file_io_handle,
+	         cache,
+	         element_index,
+	         NULL,
+	         NULL,
+	         LIBFDATA_VECTOR_ELEMENT_VALUE_FLAG_NON_MANAGED,
+	         error ) );
+}
+
+/* Tests the libvsbsdl_partition functions with a failing sectors vector and cache
+ * Returns 1 if successful or 0 if not
+ */
+int vsbsdl_test_partition_failing_sectors_vector(
+     void )
+{
+	uint8_t buffer[ 16 ];
+
+	libcerror_error_t *error                           = NULL;
+	libvsbsdl_internal_partition_t *internal_partition = NULL;
+	libvsbsdl_io_handle_t *io_handle                   = NULL;
+	libvsbsdl_partition_t *partition                   = NULL;
+	libvsbsdl_partition_entry_t *partition_entry       = NULL;
+	intptr_t *value                                    = NULL;
+	ssize_t read_count                                 = 0;
+	int data_handle                                    = 0;
+	int result                                         = 0;
+	int segment_index                                  = 0;
+	int test_number                                    = 0;
+
+	/* Initialize test
+	 */
+	result = libvsbsdl_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_partition_entry_initialize(
+	          &partition_entry,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	partition_entry->number_of_sectors = 1;
+
+	/* Test libvsbsdl_partition_free with libfdata_vector_free failing and
+	 * with libfcache_cache_free failing
+	 */
+	for( test_number = 0;
+	     test_number < 2;
+	     test_number++ )
+	{
+		result = libvsbsdl_partition_initialize(
+		          &partition,
+		          io_handle,
+		          NULL,
+		          partition_entry,
+		          &error );
+
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		internal_partition = (libvsbsdl_internal_partition_t *) partition;
+
+		if( test_number == 0 )
+		{
+			result = libfdata_vector_free(
+			          &( internal_partition->sectors_vector ),
+			          &error );
+
+			VSBSDL_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			VSBSDL_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			result = libfdata_vector_initialize(
+			          &( internal_partition->sectors_vector ),
+			          512,
+			          (intptr_t *) &data_handle,
+			          &vsbsdl_test_partition_failing_free,
+			          NULL,
+			          &vsbsdl_test_partition_read_element_data_without_value,
+			          NULL,
+			          LIBFDATA_DATA_HANDLE_FLAG_MANAGED,
+			          &error );
+
+			VSBSDL_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		else
+		{
+			value = (intptr_t *) &data_handle;
+
+			result = libfcache_cache_set_value_by_index(
+			          internal_partition->sectors_cache,
+			          0,
+			          0,
+			          0,
+			          0,
+			          value,
+			          &vsbsdl_test_partition_failing_free,
+			          LIBFCACHE_CACHE_VALUE_FLAG_MANAGED,
+			          &error );
+
+			VSBSDL_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libvsbsdl_partition_free(
+		          &partition,
+		          &error );
+
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "partition",
+		 partition );
+
+		VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test libvsbsdl_internal_partition_read_buffer_from_file_io_handle with missing sector data
+	 */
+	result = libvsbsdl_partition_initialize(
+	          &partition,
+	          io_handle,
+	          NULL,
+	          partition_entry,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	internal_partition = (libvsbsdl_internal_partition_t *) partition;
+
+	result = libfdata_vector_free(
+	          &( internal_partition->sectors_vector ),
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdata_vector_initialize(
+	          &( internal_partition->sectors_vector ),
+	          512,
+	          NULL,
+	          NULL,
+	          NULL,
+	          &vsbsdl_test_partition_read_element_data_without_value,
+	          NULL,
+	          LIBFDATA_DATA_HANDLE_FLAG_NON_MANAGED,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfdata_vector_append_segment(
+	          internal_partition->sectors_vector,
+	          &segment_index,
+	          0,
+	          0,
+	          512,
+	          0,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	read_count = libvsbsdl_internal_partition_read_buffer_from_file_io_handle(
+	              internal_partition,
+	              NULL,
+	              buffer,
+	              16,
+	              &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvsbsdl_partition_free(
+	          &partition,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_partition_entry_free(
+	          &partition_entry,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( partition != NULL )
+	{
+		libvsbsdl_partition_free(
+		 &partition,
+		 NULL );
+	}
+	if( partition_entry != NULL )
+	{
+		libvsbsdl_partition_entry_free(
+		 &partition_entry,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libvsbsdl_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
 	return( 0 );
 }
 
@@ -3243,6 +3609,10 @@ int main(
 	VSBSDL_TEST_RUN(
 	 "libvsbsdl_partition_free",
 	 vsbsdl_test_partition_free );
+
+	VSBSDL_TEST_RUN(
+	 "libvsbsdl_partition_failing_sectors_vector",
+	 vsbsdl_test_partition_failing_sectors_vector );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
 
