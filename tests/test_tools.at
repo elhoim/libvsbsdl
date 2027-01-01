@@ -118,6 +118,44 @@ AT_TEST_HELPER_FN(
   return $STATUS
   ])
 
+AT_TEST_HELPER_FN(
+  [create_vsbsdl_test_image],
+  [filename volume_offset],
+  [Creates a BSD disklabel test image with 1 partition],
+  [IMAGE_FILE="$[]1"
+  VOLUME_OFFSET="$[]2"
+
+  dd if=/dev/zero of="${IMAGE_FILE}" bs=1 count=`expr ${VOLUME_OFFSET} + 1024` 2> /dev/null || return 1
+
+  # The signature at offset 0 and 132, the number of bytes per sector (512) at
+  # offset 40, the number of partition entries (8) at offset 138 and the first
+  # partition entry (16 sectors at sector 64) at offset 148 of the disklabel,
+  # which is stored at offset 512 of the volume.
+  for VALUE in '512 WEV\202' '552 \000\002' '644 WEV\202' '650 \010' '660 \020\000\000\000\100';
+  do
+    set -- ${VALUE}
+
+    printf "$[]2" | dd of="${IMAGE_FILE}" bs=1 seek=`expr ${VOLUME_OFFSET} + $[]1` conv=notrunc 2> /dev/null || return 1
+  done
+  ])
+
+AT_TEST_HELPER_FN(
+  [check_vsbsdl_test_image_output],
+  [filename],
+  [Checks the vsbsdlinfo output of a test image created by create_vsbsdl_test_image],
+  [OUTPUT_FILE="$[]1"
+
+  for PATTERN in 'Bytes per sector.*: 512$' 'Number of partitions.*: 1$' '^Partition: 1$' 'Offset.*: 32768 (0x00008000)$' 'Size.*: 8192$';
+  do
+    # Windows binaries write an end-of-line that contains a carriage return.
+    tr -d '\r' < "${OUTPUT_FILE}" | grep "${PATTERN}" > /dev/null || {
+      echo "Missing in output: ${PATTERN}"
+
+      return 1
+    }
+  done
+  ])
+
 dnl Runs a vsbsdltool and compares resulting files against a reference
 dnl Arguments:
 dnl   tool_name
@@ -241,6 +279,20 @@ SETUP_HELPER_FUNCTIONS
 RUN_TEST_BINARIES(
   [SKIP_TOOLS_TESTS],
   [tools_getopt tools_info_handle tools_output tools_signal])
+
+dnl The vsbsdlinfo test program runs the tool, which prints to stdout and stderr.
+AT_SETUP([vsbsdl_test_tools_vsbsdlinfo])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_run_test_binary vsbsdl_test_tools_vsbsdlinfo],
+  [0],
+  [ignore],
+  [ignore])
+
+AT_CLEANUP
 
 RUN_TEST_VSBSDLTOOL_AND_COMPARE_STDOUT(
   [vsbsdlinfo],
@@ -374,6 +426,107 @@ AT_CHECK(
   [ath_fn_run_vsbsdltools_binary vsbsdlinfo -o invalid "${TEST_FILE}" > /dev/null 2> /dev/null],
   [1],
   [ignore],
+  [ignore])
+
+AT_CLEANUP
+
+AT_SETUP([vsbsdlinfo with source])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_create_vsbsdl_test_image image.raw 0],
+  [0])
+
+AT_CHECK(
+  [ath_fn_run_vsbsdltools_binary vsbsdlinfo image.raw > output.log 2> errors.log],
+  [0])
+
+AT_CHECK(
+  [ath_fn_check_vsbsdl_test_image_output output.log],
+  [0])
+
+AT_CLEANUP
+
+AT_SETUP([vsbsdlinfo with offset option and source])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_create_vsbsdl_test_image image.raw 512],
+  [0])
+
+AT_CHECK(
+  [ath_fn_run_vsbsdltools_binary vsbsdlinfo -o 512 image.raw > output.log 2> errors.log],
+  [0])
+
+AT_CHECK(
+  [ath_fn_check_vsbsdl_test_image_output output.log],
+  [0])
+
+AT_CLEANUP
+
+AT_SETUP([vsbsdlinfo with invalid offset option and source])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_create_vsbsdl_test_image image.raw 0],
+  [0])
+
+AT_CHECK(
+  [ath_fn_run_vsbsdltools_binary vsbsdlinfo -o invalid image.raw > output.log 2> errors.log],
+  [0])
+
+AT_CHECK(
+  [grep 'Unsupported volume offset defaulting to: 0' errors.log],
+  [0],
+  [ignore])
+
+AT_CHECK(
+  [ath_fn_check_vsbsdl_test_image_output output.log],
+  [0])
+
+AT_CLEANUP
+
+AT_SETUP([vsbsdlinfo with verbose option and source])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_create_vsbsdl_test_image image.raw 0],
+  [0])
+
+AT_CHECK(
+  [ath_fn_run_vsbsdltools_binary vsbsdlinfo -v image.raw > output.log 2> errors.log],
+  [0])
+
+AT_CHECK(
+  [ath_fn_check_vsbsdl_test_image_output output.log],
+  [0])
+
+AT_CLEANUP
+
+AT_SETUP([vsbsdlinfo with source without BSD disklabel])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_create_vsbsdl_test_image image.raw 512],
+  [0])
+
+AT_CHECK(
+  [ath_fn_run_vsbsdltools_binary vsbsdlinfo image.raw > output.log 2> errors.log],
+  [1])
+
+AT_CHECK(
+  [grep 'Unable to open: image.raw' errors.log],
+  [0],
   [ignore])
 
 AT_CLEANUP

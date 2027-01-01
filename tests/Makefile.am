@@ -48,6 +48,7 @@ check_PROGRAMS = \
 	vsbsdl_test_tools_info_handle \
 	vsbsdl_test_tools_output \
 	vsbsdl_test_tools_signal \
+	vsbsdl_test_tools_vsbsdlinfo \
 	vsbsdl_test_volume
 
 vsbsdl_test_debug_SOURCES = \
@@ -142,6 +143,8 @@ vsbsdl_test_partition_SOURCES = \
 	vsbsdl_test_unused.h
 
 vsbsdl_test_partition_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBFCACHE_LIBADD@ \
 	@LIBBFIO_LIBADD@ \
 	@LIBCPATH_LIBADD@ \
 	@LIBCFILE_LIBADD@ \
@@ -230,10 +233,16 @@ vsbsdl_test_tools_getopt_LDADD = \
 
 vsbsdl_test_tools_info_handle_SOURCES = \
 	../vsbsdltools/info_handle.c ../vsbsdltools/info_handle.h \
+	vsbsdl_test_extern.h \
+	vsbsdl_test_functions.c vsbsdl_test_functions.h \
+	vsbsdl_test_libbfio.h \
 	vsbsdl_test_libcerror.h \
+	vsbsdl_test_libclocale.h \
+	vsbsdl_test_libuna.h \
 	vsbsdl_test_libvsbsdl.h \
 	vsbsdl_test_macros.h \
 	vsbsdl_test_memory.c vsbsdl_test_memory.h \
+	vsbsdl_test_rwlock.c vsbsdl_test_rwlock.h \
 	vsbsdl_test_tools_info_handle.c \
 	vsbsdl_test_unused.h
 
@@ -247,7 +256,9 @@ vsbsdl_test_tools_info_handle_LDADD = \
 	@LIBCLOCALE_LIBADD@ \
 	@LIBCDATA_LIBADD@ \
 	../libvsbsdl/libvsbsdl.la \
-	@LIBCERROR_LIBADD@
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
 
 vsbsdl_test_tools_output_SOURCES = \
 	../vsbsdltools/vsbsdltools_output.c ../vsbsdltools/vsbsdltools_output.h \
@@ -273,6 +284,36 @@ vsbsdl_test_tools_signal_SOURCES = \
 vsbsdl_test_tools_signal_LDADD = \
 	../libvsbsdl/libvsbsdl.la \
 	@LIBCERROR_LIBADD@
+
+vsbsdl_test_tools_vsbsdlinfo_SOURCES = \
+	../vsbsdltools/info_handle.c ../vsbsdltools/info_handle.h \
+	../vsbsdltools/vsbsdltools_getopt.c ../vsbsdltools/vsbsdltools_getopt.h \
+	../vsbsdltools/vsbsdltools_output.c ../vsbsdltools/vsbsdltools_output.h \
+	../vsbsdltools/vsbsdltools_signal.c ../vsbsdltools/vsbsdltools_signal.h \
+	vsbsdl_test_extern.h \
+	vsbsdl_test_function_hooks.c vsbsdl_test_function_hooks.h \
+	vsbsdl_test_libcerror.h \
+	vsbsdl_test_libvsbsdl.h \
+	vsbsdl_test_macros.h \
+	vsbsdl_test_memory.c vsbsdl_test_memory.h \
+	vsbsdl_test_rwlock.c vsbsdl_test_rwlock.h \
+	vsbsdl_test_tools_vsbsdlinfo.c \
+	vsbsdl_test_unused.h
+
+vsbsdl_test_tools_vsbsdlinfo_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	../libvsbsdl/libvsbsdl.la \
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@LIBINTL@ \
+	@PTHREAD_LIBADD@
 
 vsbsdl_test_volume_SOURCES = \
 	vsbsdl_test_extern.h \

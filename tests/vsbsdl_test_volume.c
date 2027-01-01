@@ -3027,6 +3027,300 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvsbsdl_volume_open_file_io_handle and libvsbsdl_volume_close functions with a failing file IO handle
+ * Returns 1 if successful or 0 if not
+ */
+int vsbsdl_test_volume_failing_file_io_handle(
+     void )
+{
+	uint8_t volume_data[ 1024 ];
+
+	libbfio_handle_t *file_io_handle             = NULL;
+	libcerror_error_t *error                     = NULL;
+	libvsbsdl_volume_t *volume                   = NULL;
+	void *memset_result                          = NULL;
+	int failures                                 = 0;
+	int number_of_partitions                     = 0;
+	int result                                   = 0;
+
+#if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
+	libvsbsdl_internal_volume_t *internal_volume = NULL;
+#endif
+
+	/* Initialize test
+	 * Set an empty BSD disklabel with 8 partition entries at offset 512
+	 */
+	memset_result = memory_set(
+	                 volume_data,
+	                 0,
+	                 sizeof( volume_data ) );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	volume_data[ 512 ] = 0x57;
+	volume_data[ 513 ] = 0x45;
+	volume_data[ 514 ] = 0x56;
+	volume_data[ 515 ] = 0x82;
+
+	volume_data[ 553 ] = 0x02;
+
+	volume_data[ 644 ] = 0x57;
+	volume_data[ 645 ] = 0x45;
+	volume_data[ 646 ] = 0x56;
+	volume_data[ 647 ] = 0x82;
+
+	volume_data[ 650 ] = 0x08;
+
+	result = vsbsdl_test_failing_file_io_handle_initialize(
+	          &file_io_handle,
+	          volume_data,
+	          sizeof( volume_data ),
+	          &failures,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libvsbsdl_volume_open_file_io_handle with is open failing
+	 */
+	failures = VSBSDL_TEST_FAILURE_IS_OPEN;
+
+	result = libvsbsdl_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	failures = 0;
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test libvsbsdl_volume_close with close of the file IO handle failing
+	 */
+	result = libvsbsdl_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	failures = VSBSDL_TEST_FAILURE_CLOSE;
+
+	result = libvsbsdl_volume_close(
+	          volume,
+	          &error );
+
+	failures = 0;
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* The volume no longer references the file IO handle or the disklabel
+	 */
+	result = libvsbsdl_volume_get_number_of_partitions(
+	          volume,
+	          &number_of_partitions,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsbsdl_volume_close(
+	          volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
+
+	/* Test libvsbsdl_volume_close with free of the file IO handle failing
+	 */
+	result = libbfio_handle_close(
+	          file_io_handle,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsbsdl_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBVSBSDL_OPEN_READ,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Hand over ownership of the file IO handle to the volume
+	 */
+	internal_volume = (libvsbsdl_internal_volume_t *) volume;
+
+	internal_volume->file_io_handle_created_in_library = 1;
+
+	file_io_handle = NULL;
+
+	failures = VSBSDL_TEST_FAILURE_FREE;
+
+	result = libvsbsdl_volume_close(
+	          volume,
+	          &error );
+
+	failures = 0;
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSBSDL_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "internal_volume->file_io_handle",
+	 internal_volume->file_io_handle );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "internal_volume->disklabel",
+	 internal_volume->disklabel );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT ) */
+
+	/* Clean up
+	 */
+	result = libvsbsdl_volume_free(
+	          &volume,
+	          &error );
+
+	VSBSDL_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSBSDL_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	if( file_io_handle != NULL )
+	{
+		result = libbfio_handle_free(
+		          &file_io_handle,
+		          &error );
+
+		VSBSDL_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSBSDL_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( volume != NULL )
+	{
+		libvsbsdl_volume_free(
+		 &volume,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
 
 /* Tests the libvsbsdl_internal_volume_open_read function
@@ -3403,6 +3697,14 @@ int main(
 	VSBSDL_TEST_RUN(
 	 "libvsbsdl_volume_free",
 	 vsbsdl_test_volume_free );
+
+#if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
+
+	VSBSDL_TEST_RUN(
+	 "libvsbsdl_volume_failing_file_io_handle",
+	 vsbsdl_test_volume_failing_file_io_handle );
+
+#endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
 
 #if defined( __GNUC__ ) && !defined( LIBVSBSDL_DLL_IMPORT )
 
